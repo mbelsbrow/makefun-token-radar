@@ -105,20 +105,20 @@ process.stdout.write(
 function executiveReport(p: Record<string, any>): string {
   const m = p.meta;
   const f = (n: number) => '$' + (n / 1e6).toFixed(1) + 'M';
-  const rows = p.rows.filter((r: any) => r.rank > 0).sort((a: any, b: any) => a.rank - b.rank).slice(0, 30);
+  const rows = p.rows.filter((r: any) => r.rank > 0).sort((a: any, b: any) => a.rank - b.rank).slice(0, 20);
   const L: string[] = [
     '# Token Launch Radar — executive report',
     `${m.as_of}: ${m.nProtocols} protocols, ${m.nWatch} watchlist, ${m.nRows} ranked. Sort = P10 EV (seeded MC odds × fitted FDV), desc, ties by slug.`,
-    '', '## Top 30', '| # | Protocol | TVL | Odds | FDV | P10 | V |', '|---:|---|---:|---:|---:|---:|---|',
+    '', '## Top 20', '| # | Protocol | TVL | Odds | FDV | P10 | V |', '|---:|---|---:|---:|---:|---:|---|',
   ];
   for (const r of rows) L.push(`| ${r.rank} | ${r.name} | ${f(r.tvl)} | ${(r.odds * 100).toFixed(1)}% | ${f(r.fdv)} | ${f(r.p10)} | ${r.plan.verdict} |`);
   const cc = m.catCurve;
   L.push('', '## Model',
     `ln(mcap) = ${m.coef.map((c: number, i: number) => (i ? `${c < 0 ? ' − ' : ' + '}${Math.abs(c).toFixed(3)}·${['', 'ln(TVL)', 'winsor(7d)/100', 'ln(1+age)'][i]}` : c.toFixed(3))).join('')}.`,
-    `n=${m.nComps}/${m.nAllComps}; R² ${m.r2.toFixed(2)}; MdALE ${m.fitMdae.toFixed(2)}; PRESS ${m.press.toFixed(2)}; splits ${m.splits.map((s: any) => s.mdae.toFixed(2)).join('/')}; time ${m.timeSplit.mdae.toFixed(2)} (not walk-forward). Tie band ${m.tieBand.toFixed(2)} > noise ${m.noise.toFixed(2)}.`,
-    `FDV = mcap/${(m.float * 100).toFixed(0)}% float (assumption); ${m.draws} draws bootstrap×Beta×airdrop%×gas. Per-category curves → global (gain inside tie band).`,
-    `Odds κ=${m.odds.kappa} (Brier split): ${m.odds.buckets.map((b: any) => b.k + '/' + b.n + '→' + (b.odds * 100).toFixed(0) + '%').join(' ')}. Fall-with-age ${m.odds.fallsWithAge ? 'YES' : 'NO'} (4 buckets); 5y+ reverses.`,
-    `${m.nExcluded} exclusions, one matrix on board/comps/cohorts; USDD = stablecoin supply carve-out. 22 ablations + 12 h/wk calendar + named misses on the VALUE MODEL / CALENDAR pages.`,
+    `n=${m.nComps}/${m.nAllComps}; R² ${m.r2.toFixed(2)}; MdALE ${m.fitMdae.toFixed(2)}; PRESS ${m.press.toFixed(2)}; splits ${m.splits.map((s: any) => s.mdae.toFixed(2)).join('/')}; time ${m.timeSplit.mdae.toFixed(2)} (not walk-fwd); tie ${m.tieBand.toFixed(2)} > noise ${m.noise.toFixed(2)}.`,
+    `FDV=mcap/${(m.float * 100).toFixed(0)}%; ${m.draws} draws bootstrap×Beta×airdrop%×gas; per-cat→global (gain≤tie band).`,
+    `Odds κ=${m.odds.kappa} (Brier split): ${m.odds.buckets.map((b: any) => b.k + '/' + b.n + '→' + (b.odds * 100).toFixed(0) + '%').join(' ')}. No-token share falls ${m.odds.noTokenShare.slice(0, 4).map((x: number) => (x * 100).toFixed(0) + '%').join('→')} (4 buckets); 5y+ reverses (n=${m.odds.buckets[4].n}). Cohort prevalence rises ${(m.odds.buckets[0].odds * 100).toFixed(0)}%→${(m.odds.buckets[3].odds * 100).toFixed(0)}% — prevalence, not hazard.`,
+    `${m.nExcluded} exclusions, one matrix (board/comps/cohorts); USDD = stablecoin supply carve-out; 22 ablations + 12 h/wk calendar + named misses (VALUE MODEL / CALENDAR).`,
   );
   return L.join('\n') + '\n';
 }
