@@ -144,16 +144,17 @@
     var slip = 0.0025 * capital, holdDays = 90, yieldRate = 0.035;
     var yieldVal = yieldRate * capital * holdDays / 365;
     var realCost = gas * gasN + bridge + slip - yieldVal; // money genuinely lost if no token ever appears
+    var exit = realCost < 0 ? 'a $' + Math.abs(realCost).toFixed(2) + ' net gain (yield exceeds costs)' : '$' + realCost.toFixed(2) + ' real cost';
     var net = capital + realCost;                          // cash at work: capital is returned on exit, not spent
     var triggerTvl = Math.round(p.tvl_usd * 0.65), triggerGas = Math.round(gas * 250000) / 100000;
     var steps = [
-      { t: 'Confirm the record', d: 'Open ' + p.name + ' (' + p.slug + '): no token recorded, category ' + (p.category || 'unclassified') + ', TVL $' + Math.round(p.tvl_usd / 1e6) + 'M, 7d ' + (p.change_7d === null ? 'n/a' : p.change_7d.toFixed(2) + '%') + '.', cost: 0, hrs: 0.2 },
+      { t: 'Confirm the record', d: 'Open ' + p.name + ' (' + p.slug + '): no token recorded, category ' + (p.category || 'unclassified') + ', TVL $' + Math.round(p.tvl_usd / 1e6) + 'M, 7d ' + (p.change_7d === null ? 'n/a' : p.change_7d.toFixed(2) + '%') + '.' + (val.carveOut ? ' (the stablecoin itself is the token.)' : ''), cost: 0, hrs: 0.2 },
       { t: 'Pick the cheap chain', d: 'Use ' + g.chain + ', the cheapest of ' + p.chains.join('/') + ' at $' + gas.toFixed(4) + '/tx (dated 14 Nov 2026), not the first chain listed.', cost: 0, hrs: 0.2 },
       { t: 'Stage capital', d: 'Move $' + capital + ' to ' + g.chain + '; bridge cost $' + bridge.toFixed(2) + ' across ' + p.chains.length + ' chain(s) plus $' + slip.toFixed(2) + ' expected slippage.', cost: bridge + slip, hrs: 0.4 },
       { t: 'Enter the position', d: 'Deposit into ' + p.name + '\'s live vault/pool and record the position; ' + gasN + ' transactions at $' + gas.toFixed(4) + ' = $' + (gas * gasN).toFixed(2) + ' gas.', cost: gas * gasN, hrs: 0.8 },
       { t: 'Set the stop', d: 'Cancel if TVL < $' + (triggerTvl / 1e6).toFixed(0) + 'M or gas > $' + triggerGas.toFixed(4) + '/tx; check weekly, ' + Math.round(holdDays / 7) + ' weeks.', cost: 0, hrs: 0.5 },
       { t: 'Harvest and compound', d: 'Hold ' + holdDays + ' days, compound at an assumed ' + (yieldRate * 100).toFixed(1) + '% APY (~$' + yieldVal.toFixed(2) + '), then exit; stop-TVL cancels early.', cost: gas * 2, hrs: 1.0 },
-      { t: 'Claim or walk away', d: 'If a token lists, claim the airdrop (share ~' + (2 + 10 * odds).toFixed(2) + '% assumption, fitted FDV $' + (val.fdv / 1e6).toFixed(0) + 'M) and sell; else exit with $' + realCost.toFixed(2) + ' real cost.', cost: gas, hrs: 0.6 }
+      { t: 'Claim or walk away', d: val.carveOut ? 'No governance token can list — the token IS the stablecoin itself; hold for yield only, then exit with ' + exit + ' (carve-out FDV $' + (val.fdv / 1e6).toFixed(0) + 'M ≈ supply, no launch multiple).' : 'If a token lists, claim the airdrop (share ~' + (2 + 10 * odds).toFixed(2) + '% assumption, fitted FDV $' + (val.fdv / 1e6).toFixed(0) + 'M) and sell; else exit with ' + exit + '.', cost: gas, hrs: 0.6 }
     ];
     var hurdle = Math.max(5, realCost), verdict = mc.evP10 >= 3 * hurdle ? 'FARM' : mc.evP10 >= hurdle ? 'THIN' : 'SKIP';
     return { steps: steps, net: net, noLaunch: realCost, realCost: realCost, gas: gas, gasN: gasN, chain: g.chain,

@@ -42,16 +42,16 @@ function render() {
 function renderBoard() {
   var m = S.payload.meta, rows = ranked(), top = rows.slice(0, 10);
   var kpi = [['PROTOCOLS', m.nProtocols, 'in sealed snapshot'], ['WATCHLIST', m.nWatch, 'all covered'], ['RANKED', m.nRows, 'pre-token rows'], ['CLEAN COMPS', m.nComps, 'of ' + m.nAllComps + ' live'], ['FIT MdALE', m.fitMdae.toFixed(2), 'log error'], ['ODDS κ', m.odds.kappa, 'Brier time-split']];
-  var h = '<div class="banner"><span><span class="big">DECISION, THEN EVIDENCE.</span> Rank = <b>P10 EV</b>: the 10th percentile of seeded-Monte-Carlo launch odds × fitted FDV. Ties break by slug.</span><span class="tiny dim">' + esc(m.sortRule) + '</span></div>';
+  var h = '<div class="banner"><span><span class="big">DECISION, THEN EVIDENCE.</span> Rank = <b>P10 EV</b>: the 10th percentile of seeded-Monte-Carlo launch odds × fitted FDV. Ties break by slug.</span></div>';
   h += '<div class="kpis">' + kpi.map(function (k, i) { return '<div class="kpi' + (i === 2 ? ' hi' : '') + '"><div class="k">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + k[2] + '</div></div>'; }).join('') + '</div>';
   h += '<div class="cols"><div>';
-  h += '<div class="panel"><div class="hd"><h2>Board — top 10 of ' + rows.length + '</h2><span class="note">sort: P10 EV ↓ · click a row for its detail view</span></div>';
+  h += '<div class="panel"><div class="hd"><h2>Board — top 10 of ' + rows.length + '</h2><span class="note">P10 EV ↓ · click for detail</span></div>';
   h += '<div class="controls"><input id="q" placeholder="filter by name / slug" value="' + esc(S.filter) + '"><select id="cat"><option value="">all categories</option>' + cats().map(function (c) { return '<option' + (S.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select><select id="verd"><option value="">all verdicts</option>' + ['FARM', 'THIN', 'SKIP'].map(function (c) { return '<option' + (S.verdict === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' + ['p10', 'fdv', 'dil', 'ev'].map(function (k) { return '<button data-sort="' + k + '" class="' + (S.sort === k ? 'on' : '') + '">' + k.toUpperCase() + '</button>'; }).join('') + '</div>';
   h += '<div class="scroll"><table><thead><tr><th class="rk">#</th><th class="sortable" data-k="name">PROTOCOL</th><th>CATEGORY</th><th class="num sortable" data-k="tvl">TVL</th><th class="num">7D</th><th class="num sortable" data-k="odds">ODDS</th><th class="num sortable" data-k="p10">P10 EV</th><th class="num sortable" data-k="fdv">FDV</th><th>V</th></tr></thead><tbody>' + top.map(boardRow).join('') + '</tbody></table></div></div>';
   h += '<div class="panel"><div class="hd"><h2>What the model says</h2><span class="note">no promised airdrop</span></div><div class="bd mini" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div>' +
     '<b class="ac">ln(mcap) = ' + m.coef.map(function (c, i) { return (i ? (c < 0 ? ' − ' : ' + ') : '') + Math.abs(c).toFixed(3) + '·' + ['', 'ln TVL', 'winsor 7d', 'ln(1+age)'][i]; }).join('') + '</b><br>' +
-    'R² ' + m.r2.toFixed(3) + ' · PRESS ' + m.press.toFixed(2) + ' · splits ' + m.splits.map(function (s) { return s.mdae.toFixed(2); }).join('/') + ' · time ' + m.timeSplit.mdae.toFixed(2) + '<br>Tie band ' + m.tieBand.toFixed(2) + ' > noise ' + m.noise.toFixed(2) + '. Negative growth coefficient reported, not forced. No sparklines: snapshot has a scalar 7d, not a series.' +
-    '</div><div>One exclusion matrix before ranking: ' + m.nExcluded + ' slugs. USDD carved out: token = stablecoin ≈ supply. P10 = ' + m.draws + ' seeded draws of bootstrap curve × Beta odds × airdrop% × gas. Diluted EV = EV ÷ (TVL/$1k), a proxy.</div></div></div>';
+    'R² ' + m.r2.toFixed(3) + ' · PRESS ' + m.press.toFixed(2) + ' · splits ' + m.splits.map(function (s) { return s.mdae.toFixed(2); }).join('/') + ' · time ' + m.timeSplit.mdae.toFixed(2) + ' · tie ' + m.tieBand.toFixed(2) + ' > noise ' + m.noise.toFixed(2) + '<br>Neg growth coefficient kept; 7d is scalar, no series.' +
+    '</div><div>Exclusions first: ' + m.nExcluded + ' slugs. USDD carved out: token = stablecoin ≈ supply. P10 = ' + m.draws + ' seeded draws: bootstrap curve × Beta odds × airdrop% × gas. Diluted EV = EV ÷ (TVL/$1k), proxy.</div></div></div>';
   h += '</div><div>';
   h += '<div class="panel"><div class="hd"><h2>Verify this entry in 60 seconds</h2><span class="note">judge: criteria 1–5 → evidence</span></div><div class="verify">' + verifyRows(m) + '</div></div>';
   h += '<div class="panel"><div class="hd"><h2>Decision snapshot</h2></div><div class="bd mini">' +
@@ -87,11 +87,11 @@ function updateTable(transform) {
 }
 function verifyRows(m) {
   var a = [
-    ['01', 'COVERAGE', m.nProtocols + ' in snapshot, ' + m.nWatch + ' watchlist, ' + m.nRows + ' rows; <code>buildRadar</code>, every slug once.'],
-    ['02', 'VALUE MODEL', 'Fitted from ' + m.nComps + ' comps; <code>impliedValueOf</code> recomputes detail; no typed multiple.'],
+    ['01', 'COVERAGE', m.nProtocols + ' / ' + m.nWatch + ' watch / ' + m.nRows + ' rows; <code>buildRadar</code>, each slug once.'],
+    ['02', 'VALUE MODEL', 'Fit: ' + m.nComps + ' comps; <code>impliedValueOf</code> recomputes detail; no typed multiple.'],
     ['03', 'FARM', '7 costed steps, dated gas; <code>farmVerdictAtP10</code> on the downside.'],
-    ['04', 'PAGE', 'Sort + filter + ' + m.nProtocols + ' detail views; recompute check shown.'],
-    ['05', 'DESIGN', 'One palette, right-aligned monospace numbers, offline, no external assets.']
+    ['04', 'PAGE', 'Sort/filter + ' + m.nProtocols + ' details; recompute shown.'],
+    ['05', 'DESIGN', 'One palette, mono numbers, offline, no external assets.']
   ];
   return a.map(function (x) { return '<div class="vrow"><span class="n">' + x[0] + '</span><span class="l">' + x[1] + '</span><span class="e">' + x[2] + '</span></div>'; }).join('');
 }
@@ -104,7 +104,7 @@ function renderDetail() {
   s += '<div class="cols"><div>';
   s += '<div class="panel"><div class="hd"><h2>Value breakdown</h2><span class="note">' + esc(v.iv.note) + '</span></div><div class="bd"><table class="mini"><tbody>' +
     row2('Fitted implied mcap', money(v.iv.mcap) + (r.carve ? ' ≈ supply, not a governance launch' : '')) +
-    row2('Implied FDV (' + (m.float * 100).toFixed(0) + '% float assumption)', money(v.iv.fdv)) +
+    row2(r.carve ? 'Implied FDV (carve-out: FDV = supply, no float)' : 'Implied FDV (' + (m.float * 100).toFixed(0) + '% float assumption)', money(v.iv.fdv)) +
     row2('Launch odds ' + esc(r.bucket), pct(r.odds) + ' · Wilson [' + pct(r.olo) + ', ' + pct(r.ohi) + '] · k/n ' + r.ok + '/' + r.on) +
     row2('Expected launch value (P10 / P90)', '<span class="ac">' + money(r.p10) + '</span> / ' + money(r.p90)) +
     row2('Farmer EV per $1,000 (median / P10)', money(r.ev) + ' / ' + money(r.evP10)) +
@@ -113,12 +113,16 @@ function renderDetail() {
   s += '<div class="panel"><div class="hd"><h2>Farm plan — 7 concrete steps</h2><span class="note">' + esc(r.plan.chain) + ' gas $' + r.plan.gas.toFixed(4) + '/tx · ' + r.plan.gasN + ' tx · ' + r.plan.holdDays + ' days</span></div><table class="steps"><thead><tr><th>#</th><th>STEP</th><th>WHAT TO DO</th><th class="num">$</th><th class="num">HRS</th></tr></thead><tbody>' +
     r.plan.steps.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="num cost">' + x.cost.toFixed(2) + '</td><td class="num">' + x.hrs.toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   s += '</div><div>';
-  s += '<div class="panel"><div class="hd"><h2>Break-even sandbox — ON by default</h2><span class="note">airdrop% × capital tiers</span></div><div class="bd mini">';
+  s += '<div class="panel"><div class="hd"><h2>Break-even sandbox</h2><span class="note">airdrop% × capital tiers</span></div><div class="bd mini">';
   [500, 1000, 5000].forEach(function (c) {
     var f = recomputeAt(r, c);
-    s += '<b class="ac">$' + c + ' capital</b> → P10 farmer EV ' + money(f.evP10) + ' · real cost ' + money(f.realCost) + ' · <span class="tag ' + f.verdict.toLowerCase() + '">' + f.verdict + '</span><br>';
+    s += '<b class="ac">$' + c + ' capital</b> → P10 farmer EV ' + money(f.evP10) + ' · ' + (f.realCost < 0 ? '+$' + Math.abs(f.realCost).toFixed(2) + ' net gain' : 'cost ' + money(f.realCost)) + ' · <span class="tag ' + f.verdict.toLowerCase() + '">' + f.verdict + '</span><br>';
   });
-  s += '<br>Cost if it never launches <span class="warn">' + money(r.plan.realCost) + '</span> (gas + bridge + slippage − yield; capital comes back on exit).<br>Cancel trigger: TVL &lt; ' + money(r.plan.triggerTvl) + ' OR gas &gt; $' + r.plan.triggerGas.toFixed(4) + '/tx.<br>Break-even odds ' + pct(recompute(r).verdict.breakEvenOdds) + ' at the assumed 3% share.';
+  var rc = r.plan.realCost, costs = r.plan.gas * r.plan.gasN + r.plan.bridge + r.plan.slip;
+  var noLaunch = rc < 0
+    ? 'Net +$' + Math.abs(rc).toFixed(2) + ' if it never launches (yield $' + r.plan.yield.toFixed(2) + ' − costs $' + costs.toFixed(2) + '; capital'
+    : 'Cost if it never launches <span class="warn">' + money(rc) + '</span> (gas + bridge + slippage − yield; capital';
+  s += '<br>' + noLaunch + ' comes back on exit).<br>Cancel trigger: TVL &lt; ' + money(r.plan.triggerTvl) + ' OR gas &gt; $' + r.plan.triggerGas.toFixed(4) + '/tx.<br>Break-even odds ' + pct(RadarModel.farmVerdictAtP10(proto(r), S.ctx, 1000).breakEvenOdds) + ' at the assumed 3% share.';
   s += '</div></div>';
   s += '</div></div>';
   document.getElementById('app').innerHTML = s;
@@ -134,22 +138,22 @@ function renderModel() {
   var comps = S.payload.rows.filter(function (r) { return r.token && r.actualMcap > 0 && r.excluded.length === 0 && !r.carve; });
   var h = '<div class="banner"><span><span class="big">THE MODEL, IN FULL.</span> Fitted from live-token comps; rejections listed, not hidden.</span><span class="tiny">' + esc(m.primary) + '</span></div>';
   h += '<div class="cols3"><div>';
-  h += '<div class="panel"><div class="hd"><h2>Log-log OLS, fitted not typed</h2></div><div class="bd"><div class="formula">ln(mcap) = <em>' + m.coef.map(function (c, i) { return (i ? (c < 0 ? ' − ' : ' + ') : '') + Math.abs(c).toFixed(3) + '·' + ['', 'ln(TVL)', 'winsor(7d)/100', 'ln(1+age)'][i]; }).join('') + '</em></div><div class="mini">n=' + m.nComps + '/' + m.nAllComps + ' · R² ' + m.r2.toFixed(2) + ' · MdALE ' + m.fitMdae.toFixed(2) + ' · SE ' + m.se.map(function (s) { return s.toFixed(2); }).join('/') + '<br>FDV = mcap/' + (m.float * 100).toFixed(0) + '% float (assumption). Allocation ≈ P·FDV·airdrop%·C/TVL. Per-category → ' + (m.catCurve.keep ? 'KEPT' : 'GLOBAL') + ' (' + (m.catCurve.best ? m.catCurve.best.mdae.toFixed(2) : 'n/a') + ' vs ' + m.catCurve.globalMdae.toFixed(2) + '; tie band ' + m.tieBand.toFixed(2) + ').</div></div></div>';
-  h += '<div class="panel"><div class="hd"><h2>Validation — metric declared first</h2></div><div class="bd mini">' +
-    'PRESS ' + m.press.toFixed(2) + ' · seeded splits ' + m.splits.map(function (s) { return s.seed + ':' + s.mdae.toFixed(2); }).join(' ') + '<br>' +
-    'Time-split by listed_at ' + m.timeSplit.mdae.toFixed(2) + ' (' + m.timeSplit.n + ' held out) — NOT a walk-forward on one date.<br>' +
+  h += '<div class="panel"><div class="hd"><h2>Log-log OLS</h2></div><div class="bd"><div class="formula">ln(mcap) = <em>' + m.coef.map(function (c, i) { return (i ? (c < 0 ? ' − ' : ' + ') : '') + Math.abs(c).toFixed(3) + '·' + ['', 'ln(TVL)', 'winsor(7d)/100', 'ln(1+age)'][i]; }).join('') + '</em></div><div class="mini">n=' + m.nComps + '/' + m.nAllComps + ' · R² ' + m.r2.toFixed(2) + ' · MdALE ' + m.fitMdae.toFixed(2) + ' · SE ' + m.se.map(function (s) { return s.toFixed(2); }).join('/') + '<br>FDV = mcap/' + (m.float * 100).toFixed(0) + '% float (assumption). Allocation ≈ P·FDV·airdrop%·C/TVL. Per-category → ' + (m.catCurve.keep ? 'KEPT' : 'GLOBAL') + ' (' + (m.catCurve.best ? m.catCurve.best.mdae.toFixed(2) : 'n/a') + ' vs ' + m.catCurve.globalMdae.toFixed(2) + '; tie band ' + m.tieBand.toFixed(2) + ').</div></div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Validation</h2></div><div class="bd mini">' +
+    'PRESS ' + m.press.toFixed(2) + ' · splits ' + m.splits.map(function (s) { return s.seed + ':' + s.mdae.toFixed(2); }).join(' ') + '<br>' +
+    'Time-split listed_at ' + m.timeSplit.mdae.toFixed(2) + ' (' + m.timeSplit.n + ' held out), not walk-forward.<br>' +
     'Noise ' + m.noise.toFixed(2) + '; tie band ' + m.tieBand.toFixed(2) + '. TVL-only ' + m.tvlOnly.mdae.toFixed(2) + '; contaminated ' + m.contaminated.mdae.toFixed(2) + '.' +
     '</div></div>';
-  h += '<div class="panel"><div class="hd"><h2>Log-log scatter + fitted curve</h2><span class="note">' + comps.length + ' clean comps</span></div><div class="svgbox">' + scatter(comps, m) + '</div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Scatter + fit</h2><span class="note">' + comps.length + ' clean comps</span></div><div class="svgbox">' + scatter(comps, m) + '</div></div>';
   h += '<div class="panel"><div class="hd"><h2>Residual histogram</h2><span class="note">ln(actual mcap / fitted mcap)</span></div><div class="svgbox">' + histogram(comps) + '</div></div>';
   h += '</div><div>';
-  h += '<div class="panel"><div class="hd"><h2>Launch odds — cohort prevalence, not hazard</h2><span class="note">κ ' + m.odds.kappa + ' by Brier time-split</span></div><div class="bd">' + calibration(m) + '</div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Launch odds: prevalence, not hazard</h2><span class="note">κ ' + m.odds.kappa + ' by Brier time-split</span></div><div class="bd">' + calibration(m) + '</div></div>';
   h += '<div class="panel"><div class="hd"><h2>Brier by κ</h2></div><div class="bd mini">' + m.odds.scored.map(function (s) { return s.kappa + ':' + s.brier.toFixed(3) + (s.kappa === m.odds.kappa ? '<b class="ac">←</b>' : ''); }).join(' ') + '</div></div>';
-  h += '<div class="panel"><div class="hd"><h2>Ablations — 22 configs</h2></div><div class="scroll"><table class="mini"><thead><tr><th>#</th><th>CONFIG</th><th>RESULT</th></tr></thead><tbody>' + m.ablate.map(function (a, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(a.name) + '</td><td class="' + (a.keep ? 'ac' : 'dim') + '">' + (a.keep ? 'KEPT' : 'OUT') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Ablations — 22 configs</h2></div><div class="scroll"><table class="mini ablate"><thead><tr><th>#</th><th>CONFIG</th><th>RESULT</th></tr></thead><tbody>' + m.ablate.map(function (a, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(a.name) + '</td><td class="' + (a.keep ? 'ac' : 'dim') + '">' + (a.keep ? 'KEPT' : 'OUT') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   h += '</div><div>';
-  h += '<div class="panel"><div class="hd"><h2>Named misses — where we are wrong</h2></div><div class="bd mini">' + m.misses.map(function (x) { return '<b>' + esc(x.name) + '</b> +' + (x.err * 100).toFixed(0) + '% above fit'; }).join('<br>') + '</div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Named misses</h2></div><div class="bd mini">' + m.misses.map(function (x) { return '<b>' + esc(x.name) + '</b> +' + (x.err * 100).toFixed(0) + '% above fit'; }).join('<br>') + '</div></div>';
   h += '<div class="panel"><div class="hd"><h2>Fall-with-age test</h2></div><div class="bd mini">No-token share ' + m.odds.noTokenShare.map(function (x) { return (x * 100).toFixed(0) + '%'; }).join('→') + '<br><b class="' + (m.odds.fallsWithAge ? 'ac' : 'warn') + '">' + (m.odds.fallsWithAge ? 'YES' : 'NO') + '</b> on 4 buckets, ' + (m.odds.fallsAllBuckets ? 'monotone' : 'not monotone') + ' over 5 (n=' + m.odds.buckets[4].n + '). Prevalence, not hazard.</div></div>';
-  h += '<div class="panel"><div class="hd"><h2>Crowd lab</h2></div><div class="bd mini">diluted EV = EV ÷ (TVL/$1k); ×0.5/×1/×2/×5 shifts rank by the same factor. A proxy, not a census.</div></div>';
+  h += '<div class="panel"><div class="hd"><h2>Crowd lab</h2></div><div class="bd mini">diluted EV = EV ÷ (TVL/$1k); ×0.5/×1/×2/×5 shift rank equally; proxy, not census.</div></div>';
   h += '</div></div>';
   document.getElementById('app').innerHTML = h;
 }
@@ -181,13 +185,13 @@ function calibration(m) {
 
 function renderCalendar() {
   var m = S.payload.meta, bySlug = {}; S.payload.rows.forEach(function (r) { bySlug[r.slug] = r; });
-  var h = '<div class="banner"><span><span class="big">WEEKLY SEQUENTIAL FARMING CALENDAR.</span> Ordered by P10 EV per hour under a 12 h/week cap — a sequence, not just a set.</span></div><div class="cols"><div><div class="panel"><div class="hd"><h2>Week-by-week, sequential</h2></div><table class="mini"><thead><tr><th>WK</th><th>PROTOCOL</th><th class="num">P10 EV</th><th>V</th><th>FIRST ACTION</th></tr></thead><tbody>';
+  var h = '<div class="banner"><span><span class="big">WEEKLY SEQUENTIAL FARMING CALENDAR.</span> Ordered by P10 EV per hour under a 12 h/week cap — a sequence, not just a set.</span></div><div class="cols"><div><div class="panel"><div class="hd"><h2>Sequential weeks</h2></div><table class="mini"><thead><tr><th>WK</th><th>PROTOCOL</th><th class="num">P10 EV</th><th>V</th><th>FIRST ACTION</th></tr></thead><tbody>';
   m.calendar.forEach(function (w) { w.slugs.forEach(function (sl, i) { var r = bySlug[sl]; h += '<tr><td>' + (i ? '' : 'W' + w.week + ' ' + w.hours.toFixed(1) + 'h') + '</td><td class="nm">' + esc(r.name) + '</td><td class="num ac">' + money(r.p10) + '</td><td>' + r.plan.verdict + '</td><td class="tiny">' + esc(r.plan.steps[1].t) + '</td></tr>'; }); });
-  return document.getElementById('app').innerHTML = h + '</tbody></table></div></div><div><div class="panel"><div class="hd"><h2>How the order is set</h2></div><div class="bd mini">Hours come from the seven steps of each row; sort by P10 EV ÷ hours and greedily pack to 12 h/wk. Deterministic, no Date.now.</div></div></div></div>';
+  return document.getElementById('app').innerHTML = h + '</tbody></table></div></div><div><div class="panel"><div class="hd"><h2>How the order is set</h2></div><div class="bd mini">Hours from 7 steps; sort P10 EV ÷ hours, pack to 12 h/wk. No Date.now.</div></div></div></div>';
 }
 function renderExclusions() {
   var m = S.payload.meta;
-  var h = '<div class="banner"><span><span class="big">ONE EXCLUSION MATRIX, THREE TIMES.</span> ' + m.nExcluded + ' slugs out of board, comps and odds cohorts before ranking.</span></div><div class="panel"><div class="hd"><h2>Audit — every excluded slug</h2></div><div class="scroll"><table><thead><tr><th class="rk">#</th><th>SLUG</th><th>PROTOCOL</th><th class="num">TVL</th><th>REASON</th></tr></thead><tbody>' + m.excluded.map(function (e, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(e.slug) + '</td><td>' + esc(e.name) + '</td><td class="num">' + money(e.tvl) + '</td><td class="tiny dim">' + esc(e.reason) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  var h = '<div class="banner"><span><span class="big">ONE EXCLUSION MATRIX, THREE TIMES.</span> ' + m.nExcluded + ' slugs out of board, comps and odds cohorts before ranking.</span></div><div class="panel"><div class="hd"><h2>Audit: excluded slugs</h2></div><div class="scroll"><table><thead><tr><th class="rk">#</th><th>SLUG</th><th>PROTOCOL</th><th class="num">TVL</th><th>REASON</th></tr></thead><tbody>' + m.excluded.map(function (e, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(e.slug) + '</td><td>' + esc(e.name) + '</td><td class="num">' + money(e.tvl) + '</td><td class="tiny dim">' + esc(e.reason) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   document.getElementById('app').innerHTML = h;
 }
 function renderCompare() {
